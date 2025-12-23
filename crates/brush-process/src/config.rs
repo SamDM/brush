@@ -1,4 +1,6 @@
-use clap::{Args, Parser};
+use std::sync::OnceLock;
+
+use clap::{Args, CommandFactory, Parser};
 
 #[derive(Clone, Args)]
 pub struct ProcessConfig {
@@ -57,3 +59,46 @@ impl Default for TrainStreamConfig {
 #[cfg(not(feature = "training"))]
 #[derive(Parser, Default, Clone)]
 pub struct TrainStreamConfig {}
+
+#[cfg(feature = "training")]
+static ARG_HELP_CACHE: OnceLock<std::collections::HashMap<String, String>> = OnceLock::new();
+
+/// Get the help text for a CLI argument by its name.
+///
+/// The argument name should match the struct field name (using underscores,
+/// e.g., "subsample_frames" for the `subsample_frames` field).
+#[cfg(feature = "training")]
+pub fn arg_help(name: &str) -> Option<&'static str> {
+    let cache = ARG_HELP_CACHE.get_or_init(|| {
+        let cmd = TrainStreamConfig::command();
+        cmd.get_arguments()
+            .filter_map(|arg| {
+                let id = arg.get_id().as_str().to_string();
+                let help = arg.get_help()?.to_string();
+                Some((id, help))
+            })
+            .collect()
+    });
+    cache.get(name).map(|s| s.as_str())
+}
+
+#[cfg(all(test, feature = "training"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_arg_help() {
+        // Test that we can retrieve help text for known arguments
+        let help = arg_help("subsample_frames");
+        assert!(help.is_some(), "subsample_frames help should exist");
+        assert_eq!(help.unwrap(), "Load only every nth frame");
+
+        let help = arg_help("max_resolution");
+        assert!(help.is_some(), "max_resolution help should exist");
+        assert!(help.unwrap().contains("resolution"));
+
+        // Test that unknown arguments return None
+        let help = arg_help("nonexistent_arg");
+        assert!(help.is_none());
+    }
+}

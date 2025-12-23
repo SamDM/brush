@@ -1,10 +1,26 @@
 use std::ops::RangeInclusive;
 
-use brush_process::config::TrainStreamConfig;
+use brush_process::config::{TrainStreamConfig, arg_help};
 use brush_render::AlphaMode;
 use brush_render::gaussian_splats::SplatRenderMode;
-use egui::{Align2, Slider, Ui};
+use egui::{Align2, Response, Slider, Ui};
 use tokio::sync::oneshot::Sender;
+
+/// Extension trait to add CLI help tooltips to UI elements.
+trait ArgHelpExt {
+    /// Add a tooltip from the CLI help text for the given argument name.
+    fn arg_tooltip(self, arg_name: &str) -> Self;
+}
+
+impl ArgHelpExt for Response {
+    fn arg_tooltip(self, arg_name: &str) -> Self {
+        if let Some(help) = arg_help(arg_name) {
+            self.on_hover_text(help)
+        } else {
+            self
+        }
+    }
+}
 
 pub(crate) struct SettingsPopup {
     send_args: Option<Sender<TrainStreamConfig>>,
@@ -129,7 +145,10 @@ impl SettingsPopup {
 
 
             let mut limit_frames = self.args.load_config.max_frames.is_some();
-            if ui.checkbox(&mut limit_frames, "Limit max frames").clicked() {
+            if ui.checkbox(&mut limit_frames, "Limit max frames")
+                .arg_tooltip("max_frames")
+                .clicked()
+            {
                 self.args.load_config.max_frames = if limit_frames { Some(32) } else { None };
             }
             if let Some(max_frames) = self.args.load_config.max_frames.as_mut() {
@@ -137,7 +156,10 @@ impl SettingsPopup {
             }
 
             let mut use_eval_split = self.args.load_config.eval_split_every.is_some();
-            if ui.checkbox(&mut use_eval_split, "Split dataset for evaluation").clicked() {
+            if ui.checkbox(&mut use_eval_split, "Split dataset for evaluation")
+                .arg_tooltip("eval_split_every")
+                .clicked()
+            {
                 self.args.load_config.eval_split_every = if use_eval_split { Some(8) } else { None };
             }
             if let Some(eval_split) = self.args.load_config.eval_split_every.as_mut() {
@@ -146,7 +168,10 @@ impl SettingsPopup {
             }
 
             let mut subsample_frames = self.args.load_config.subsample_frames.is_some();
-            if ui.checkbox(&mut subsample_frames, "Subsample frames").clicked() {
+            if ui.checkbox(&mut subsample_frames, "Subsample frames")
+                .arg_tooltip("subsample_frames")
+                .clicked()
+            {
                 self.args.load_config.subsample_frames = if subsample_frames { Some(2) } else { None };
             }
             if let Some(subsample) = self.args.load_config.subsample_frames.as_mut() {
@@ -155,7 +180,10 @@ impl SettingsPopup {
             }
 
             let mut subsample_points = self.args.load_config.subsample_points.is_some();
-            if ui.checkbox(&mut subsample_points, "Subsample points").clicked() {
+            if ui.checkbox(&mut subsample_points, "Subsample points")
+                .arg_tooltip("subsample_points")
+                .clicked()
+            {
                 self.args.load_config.subsample_points = if subsample_points { Some(2) } else { None };
             }
             if let Some(subsample) = self.args.load_config.subsample_points.as_mut() {
@@ -164,9 +192,11 @@ impl SettingsPopup {
             }
 
             let mut alpha_mode_enabled = self.args.load_config.alpha_mode.is_some();
-            if ui.checkbox(&mut alpha_mode_enabled, "Force alpha mode").clicked() {
+            if ui.checkbox(&mut alpha_mode_enabled, "Force alpha mode")
+                .arg_tooltip("alpha_mode")
+                .clicked()
+            {
                 self.args.load_config.alpha_mode = if alpha_mode_enabled {
-
                     Some(AlphaMode::default())
                 } else {
                     None
