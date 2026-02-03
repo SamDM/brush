@@ -80,11 +80,13 @@ pub(crate) async fn train_stream(
         emitter.emit(ProcessMessage::Warning { error }).await;
     }
 
-    if let Err(error) = visualize.log_scene(
-        &dataset.train,
-        train_stream_config.rerun_config.rerun_max_img_size,
-    ) {
-        emitter.emit(ProcessMessage::Warning { error }).await;
+    if let Some(eval) = &dataset.eval {
+        if let Err(error) = visualize.log_scene(
+            eval,
+            train_stream_config.rerun_config.rerun_max_img_size,
+        ) {
+            emitter.emit(ProcessMessage::Warning { error }).await;
+        }
     }
 
     log::info!("Dataset loaded");
