@@ -11,23 +11,6 @@ fn get_global_id(wid: vec3u, num_wgs: vec3u, lid: u32, wg_size: u32) -> u32 {
     return get_workgroup_id(wid, num_wgs) * wg_size + lid;
 }
 
-// Helper function to compact bits for 2D z-order decoding
-fn compact_bits_16(v: u32) -> u32 {
-    var x = v & 0x55555555u;
-    x = (x | (x >> 1u)) & 0x33333333u;
-    x = (x | (x >> 2u)) & 0x0F0F0F0Fu;
-    x = (x | (x >> 4u)) & 0x00FF00FFu;
-    x = (x | (x >> 8u)) & 0x0000FFFFu;
-    return x;
-}
-
-// Decode z-order to 2D coordinates
-fn decode_morton_2d(morton: u32) -> vec2<u32> {
-    let x = compact_bits_16(morton);
-    let y = compact_bits_16(morton >> 1u);
-    return vec2<u32>(x, y);
-}
-
 fn map_1d_to_2d(id: u32, tiles_per_row: u32) -> vec2<u32> {
     let tile_id = id / TILE_SIZE;
     let within_tile_id = id % TILE_SIZE;
@@ -35,7 +18,9 @@ fn map_1d_to_2d(id: u32, tiles_per_row: u32) -> vec2<u32> {
     let tile_x = tile_id % tiles_per_row;
     let tile_y = tile_id / tiles_per_row;
 
-    return vec2u(tile_x * TILE_WIDTH, tile_y * TILE_WIDTH) + decode_morton_2d(within_tile_id);
+    let local_x = within_tile_id % TILE_WIDTH;
+    let local_y = within_tile_id / TILE_WIDTH;
+    return vec2u(tile_x * TILE_WIDTH + local_x, tile_y * TILE_WIDTH + local_y);
 }
 
 // Uniforms for projection passes.
